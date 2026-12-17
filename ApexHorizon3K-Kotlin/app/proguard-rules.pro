@@ -1,0 +1,2 @@
+-keep class com.ventures.apexhorizon3k.world.** { *; }
+-keep class com.ventures.apexhorizon3k.engine.** { *; }

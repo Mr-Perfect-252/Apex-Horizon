@@ -1,0 +1,49 @@
+name: Build Apex Horizon 3K APK
+
+on:
+  push:
+    branches: [ main, master, 'arena/**' ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ApexHorizon3K-Kotlin
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Ensure Android SDK 35 & build-tools
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" || true
+          else
+            echo "sdkmanager not found - relying on AGP auto-download"
+          fi
+
+      - name: Run Physics & World Unit Tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon3K-debug-apk
+          path: ApexHorizon3K-Kotlin/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
