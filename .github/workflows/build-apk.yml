@@ -5,6 +5,9 @@ on:
     branches: [ main, master, 'arena/**' ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -47,3 +50,21 @@ jobs:
           name: ApexHorizon3K-debug-apk
           path: ApexHorizon3K-Kotlin/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Mirrors the APK into the branch so it can be fetched over plain git
+      # (artifact downloads go to Azure blob storage, which is firewalled here).
+      - name: Mirror APK into branch
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p apk-output
+          cp ApexHorizon3K-Kotlin/app/build/outputs/apk/debug/*.apk apk-output/
+          ls -la apk-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f apk-output
+          if git diff --cached --quiet; then
+            echo "APK unchanged - nothing to mirror"
+            exit 0
+          fi
+          git commit -m "chore: mirror debug APK from run ${{ github.run_id }} [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
